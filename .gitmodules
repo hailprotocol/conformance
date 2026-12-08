@@ -1,0 +1,3 @@
+[submodule "sdk/typescript-sdk"]
+	path = sdk/typescript-sdk
+	url = https://github.com/hailprotocol/typescript-sdk.git

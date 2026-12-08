@@ -1,0 +1,21 @@
+[package]
+name = "hail-conformance-rust-target"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+description = "A homeserver built on hailprotocol/rust-sdk, wrapped in the control contract of the conformance suite."
+
+# Not part of any workspace.
+[workspace]
+
+[dependencies]
+# Pinned to a commit so the cross test is reproducible; move it with the SDK.
+hailprotocol-core = { git = "https://github.com/hailprotocol/rust-sdk", rev = "73f043705cc457fa586ed04d3a90152e4178fb76" }
+hailprotocol-client = { git = "https://github.com/hailprotocol/rust-sdk", rev = "73f043705cc457fa586ed04d3a90152e4178fb76", default-features = false }
+hailprotocol-server = { git = "https://github.com/hailprotocol/rust-sdk", rev = "73f043705cc457fa586ed04d3a90152e4178fb76" }
+async-trait = "0.1"
+axum = "0.8"
+reqwest = { version = "0.13", default-features = false }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync"] }

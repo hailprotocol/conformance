@@ -1,0 +1,35 @@
+{
+  "name": "hailprotocol-conformance",
+  "private": true,
+  "description": "Conformance suite for Hail homeservers: probes a running server over HTTP and grades it against Hail Core.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@10.20.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "hail-conformance": "node --conditions=source src/cli.ts",
+    "target:typescript": "node --conditions=source targets/typescript/server.ts",
+    "target:rust": "cd targets/rust && cargo build --quiet --release --locked",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "test": "node --conditions=source --test --test-reporter=spec \"test/*.test.ts\"",
+    "check:text": "bash scripts/check-text.sh",
+    "check:names": "bash scripts/check-names.sh",
+    "mutants": "node scripts/mutants.mjs",
+    "results": "bash scripts/results.sh"
+  },
+  "dependencies": {
+    "@hailprotocol/client": "workspace:*",
+    "@hailprotocol/core": "workspace:*",
+    "@hailprotocol/server": "workspace:*",
+    "@hailprotocol/signature": "workspace:*"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "^24.0.0",
+    "typescript": "6.0.3"
+  }
+}

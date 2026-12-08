@@ -1,0 +1,99 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm check:text
+      - run: bash scripts/check-names.sh --history
+      - name: rust target
+        working-directory: targets/rust
+        run: |
+          rustup toolchain install
+          cargo fmt --check
+          cargo clippy --release --locked -- -D warnings
+
+  conformance:
+    name: conformance (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [typescript-sdk, rust-sdk]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: Swatinem/rust-cache@v2
+        if: matrix.target == 'rust-sdk'
+        with:
+          workspaces: targets/rust
+      - name: build the rust target
+        if: matrix.target == 'rust-sdk'
+        working-directory: targets/rust
+        run: |
+          rustup toolchain install
+          cargo build --release --locked
+      - name: run the suite
+        run: |
+          case "${{ matrix.target }}" in
+            typescript-sdk) cmd="node --conditions=source targets/typescript/server.ts" ;;
+            rust-sdk) cmd="targets/rust/target/release/hail-conformance-rust-target" ;;
+          esac
+          node --conditions=source src/cli.ts --stable --target "$cmd" --out out --name "${{ matrix.target }}"
+      - name: results/ matches this run
+        if: always()
+        run: |
+          cp out/${{ matrix.target }}/report.md results/${{ matrix.target }}.md
+          cp out/${{ matrix.target }}/report.json results/${{ matrix.target }}.json
+          cp out/${{ matrix.target }}/badge.json results/${{ matrix.target }}.badge.json
+          git diff --exit-code -- results/
+      - run: cat out/${{ matrix.target }}/report.md >> "$GITHUB_STEP_SUMMARY"
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-${{ matrix.target }}
+          path: out/${{ matrix.target }}
+
+  mutants:
+    name: mutants
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm mutants

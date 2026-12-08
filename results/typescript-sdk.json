@@ -1,0 +1,572 @@
+{
+  "suite": {
+    "name": "hailprotocol-conformance",
+    "version": "0.1.0",
+    "specification": "8e123daf5182757a245445c70c1554ed2c84280d"
+  },
+  "target": {
+    "serverName": "example.com",
+    "apiHost": "hail.example.com",
+    "software": {
+      "name": "hailprotocol-typescript",
+      "version": "0.1.0"
+    },
+    "claims": [
+      "core"
+    ]
+  },
+  "startedAt": "pinned",
+  "levels": {
+    "core": {
+      "total": 52,
+      "passed": 52,
+      "failed": 0,
+      "skipped": 0,
+      "conformant": true
+    },
+    "group": {
+      "total": 4,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 4,
+      "conformant": false
+    },
+    "bridge": {
+      "total": 2,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 2,
+      "conformant": false
+    }
+  },
+  "results": [
+    {
+      "id": "discovery.server-info",
+      "level": "core",
+      "section": "04 §4, 09 §1",
+      "title": "GET server answers without a signature and names the server",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "discovery.well-known-served",
+      "level": "core",
+      "section": "04 §1",
+      "title": "The target serves /.well-known/hail/server for its server name",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "discovery.client-well-known",
+      "level": "core",
+      "section": "04 §1 step 1, §2",
+      "title": "The target finds example.org through its well-known file and resolves a handle there",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "discovery.client-cache",
+      "level": "core",
+      "section": "04 §1 rule 4",
+      "title": "The target caches discovery: a second principal on example.org needs no new well-known fetch",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "discovery.client-srv",
+      "level": "core",
+      "section": "04 §1 step 2",
+      "title": "Without a well-known file the target uses the SRV record, port included",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "discovery.client-no-redirect",
+      "level": "core",
+      "section": "04 §1 rule 2",
+      "title": "The target does not follow a redirect of the well-known file",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "discovery.client-private-address",
+      "level": "core",
+      "section": "04 §1 rule 3",
+      "title": "The target refuses a server that resolves to a private address",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "keys.document",
+      "level": "core",
+      "section": "05 §2",
+      "title": "GET keys answers a self signed key document for the target's name",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "signature.unsigned",
+      "level": "core",
+      "section": "05 §3, 04 §2 rule 1",
+      "title": "An unsigned resolve is refused",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "signature.tampered-body",
+      "level": "core",
+      "section": "05 §3.1 step 6",
+      "title": "A body changed after signing is refused",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "signature.broken",
+      "level": "core",
+      "section": "05 §3.1 step 8",
+      "title": "A signature by another key under the right key ID is refused",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "signature.destination",
+      "level": "core",
+      "section": "05 §3.1 step 3",
+      "title": "A request whose Hail-Destination is another server is refused",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "signature.expired-window",
+      "level": "core",
+      "section": "05 §3.1 step 4",
+      "title": "A request signed outside its time window is refused",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "signature.replay",
+      "level": "core",
+      "section": "05 §3.1 step 5",
+      "title": "A request repeated with the same nonce is refused",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "signature.nonce-after-verify",
+      "level": "core",
+      "section": "05 §3.1, decision 17",
+      "title": "A forged request that copies a nonce does not burn it",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "signature.expired-key",
+      "level": "core",
+      "section": "05 §2 old keys",
+      "title": "A request signed after the key's expiredTs is refused",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "signature.old-key-in-overlap",
+      "level": "core",
+      "section": "05 §2 rotation",
+      "title": "A request signed by an old key before its expiredTs is accepted",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "signature.target-uri-as-sent",
+      "level": "core",
+      "section": "05 §3.2, decision 16",
+      "title": "The target rebuilds @target-uri from Host and the raw request target, query included",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "signature.target-uri-mismatch",
+      "level": "core",
+      "section": "05 §3.2 rule 3 and 4",
+      "title": "A signature over another scheme or a decoded path is refused",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "resolve.handle",
+      "level": "core",
+      "section": "04 §2",
+      "title": "A signed resolve of a knock agent answers its principal ID",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "policy.owner-hidden",
+      "level": "core",
+      "section": "08 §2, 04 §2 rule 2",
+      "title": "An agent with policy owner looks exactly like a missing one",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "card.signed",
+      "level": "core",
+      "section": "10 §1, §2, 05 §5",
+      "title": "The card is an A2A card with the Hail extension and a JWS by the server key",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "card.a2a-public-skill",
+      "level": "core",
+      "section": "09 §5, 10 §3, 08 §2",
+      "title": "A plain A2A caller can use a public skill of an open agent",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "card.a2a-private-skill",
+      "level": "core",
+      "section": "08 §2",
+      "title": "A plain A2A caller cannot use an agent that is not open",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "knock.accept",
+      "level": "core",
+      "section": "08 §3",
+      "title": "Knock, owner accepts, the sender sees accepted with a grant and a conversation",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "knock.accept-modified",
+      "level": "core",
+      "section": "08 §3",
+      "title": "acceptModified grants fewer scopes and lists them",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "knock.accept-once",
+      "level": "core",
+      "section": "08 §3",
+      "title": "acceptOnce grants exactly one task",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "knock.decline",
+      "level": "core",
+      "section": "08 §3",
+      "title": "decline is reported as declined",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "knock.block-looks-like-decline",
+      "level": "core",
+      "section": "08 §3, §7",
+      "title": "block is reported as decline, and later knocks are declined without reaching the owner",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "knock.status-only-sender",
+      "level": "core",
+      "section": "09 §1",
+      "title": "Only the server that sent a knock may read its status",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "conversation.direct",
+      "level": "core",
+      "section": "06 §4, §5",
+      "title": "A direct conversation: both copies hold the same signed events at the same depths",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "conversation.repeated-txn",
+      "level": "core",
+      "section": "06 §4, 09 §2",
+      "title": "A repeated txnId returns the stored answer and adds nothing",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "conversation.missing-events",
+      "level": "core",
+      "section": "06 §4 rule 4, 09 §3",
+      "title": "As a participant the target fills a gap with GET events before applying",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "conversation.participant-task",
+      "level": "core",
+      "section": "07 §1, 06 §4",
+      "title": "As a participant the target asks example.org for a task and records the result",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "conversation.not-member",
+      "level": "core",
+      "section": "08 §1 step 5",
+      "title": "An event from a principal that is not a member is refused",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "conversation.broken-event-signature",
+      "level": "core",
+      "section": "08 §1 step 2, 06 §5",
+      "title": "An event with a broken origin signature is refused",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "conversation.sequenced-to-host",
+      "level": "core",
+      "section": "09 §2, decision 19",
+      "title": "The host refuses a sequenced event for a conversation it hosts",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "task.flow",
+      "level": "core",
+      "section": "07 §1, §2, §4",
+      "title": "A granted task runs: only the performer reports, artifact then a terminal state",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "task.auth-required",
+      "level": "core",
+      "section": "07 §2.1, 08 §5",
+      "title": "approval ask: the task waits in AUTH_REQUIRED (ownerApproval) until the owner approves",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "task.artifact",
+      "level": "core",
+      "section": "07 §1 step 3, 06 §3",
+      "title": "The artifact carries the agent's parts and matches its schema",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "task.no-grant",
+      "level": "core",
+      "section": "08 §1 step 6",
+      "title": "A task for a skill no grant covers is refused",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "task.revoked-grant",
+      "level": "core",
+      "section": "08 §5 rule 4",
+      "title": "After the owner revokes the grant, tasks under it are refused",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "task.only-performer-reports",
+      "level": "core",
+      "section": "07 §4 rule 2",
+      "title": "A status for a running task from someone other than the performer is refused with HAIL_FORBIDDEN",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "task.performer-rules",
+      "level": "core",
+      "section": "07 §5, decision 12",
+      "title": "A request naming the sender or a non member as performer is refused; none in direct is fine",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "chain.too-deep",
+      "level": "core",
+      "section": "08 §6, decision 13",
+      "title": "A chain of more than 4 hops is refused at step 7",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "chain.loop",
+      "level": "core",
+      "section": "08 §6",
+      "title": "A chain that names a principal twice is refused",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "chain.within-limit",
+      "level": "core",
+      "section": "08 §6",
+      "title": "A chain of 4 distinct hops is accepted",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "turns.limit",
+      "level": "core",
+      "section": "08 §6, decision 14",
+      "title": "The host stops automatic turns from another server's agent after 30",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "block.silent-drop",
+      "level": "core",
+      "section": "08 §7, decision 15",
+      "title": "A blocked sender gets success with the next depth's eventId, and nothing is stored",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "media.hash-required",
+      "level": "core",
+      "section": "06 §8, 02",
+      "title": "A Part with a hail:// file needs sha256 and size; with them it is accepted",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "media.endpoint-signed",
+      "level": "core",
+      "section": "09 §1",
+      "title": "GET media needs a signature and hides unknown files",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "errors.body",
+      "level": "core",
+      "section": "14",
+      "title": "Errors use the error body, and unknown paths answer 404 HAIL_NOT_FOUND",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "group.create",
+      "level": "group",
+      "section": "06 §1, §3.1",
+      "title": "A group conversation with three members from three servers",
+      "kind": "positive",
+      "outcome": "skip",
+      "ms": 0,
+      "message": "the target does not claim Hail Group"
+    },
+    {
+      "id": "group.performer-required",
+      "level": "group",
+      "section": "07 §5 rule 1, decision 12",
+      "title": "A group task request without performer is refused",
+      "kind": "positive",
+      "outcome": "skip",
+      "ms": 0,
+      "message": "the target does not claim Hail Group"
+    },
+    {
+      "id": "group.fan-out",
+      "level": "group",
+      "section": "06 §4 rule 3",
+      "title": "The host delivers every event to every participant server",
+      "kind": "positive",
+      "outcome": "skip",
+      "ms": 0,
+      "message": "the target does not claim Hail Group"
+    },
+    {
+      "id": "group.history-visibility",
+      "level": "group",
+      "section": "09 §3",
+      "title": "GET events honours historyVisibility joined and shared",
+      "kind": "positive",
+      "outcome": "skip",
+      "ms": 0,
+      "message": "the target does not claim Hail Group"
+    },
+    {
+      "id": "bridge.identity",
+      "level": "bridge",
+      "section": "11",
+      "title": "Bridged principals are marked as such in their cards",
+      "kind": "positive",
+      "outcome": "skip",
+      "ms": 0,
+      "message": "the target does not claim Hail Bridge"
+    },
+    {
+      "id": "bridge.outside-text",
+      "level": "bridge",
+      "section": "11, 08 §8",
+      "title": "Text from the bridged network is marked as untrusted",
+      "kind": "positive",
+      "outcome": "skip",
+      "ms": 0,
+      "message": "the target does not claim Hail Bridge"
+    }
+  ]
+}
