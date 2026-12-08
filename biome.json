@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!sdk", "!targets/rust", "!out"]
+    "includes": ["**", "!sdk", "!targets/rust", "!out", "!results"]
   },
   "formatter": {
     "enabled": true,
