@@ -103,6 +103,34 @@ const MUTANTS = [
     `this.#cache.set(server, { ok: true, target, until: now });`,
     "discovery.client-cache",
   ],
+  [
+    "a2a hail origin not verified",
+    "server/src/handler.ts",
+    'if (request.headers.has("hail-origin") || request.headers.has("signature")) await signed();',
+    "",
+    "card.a2a-hail-origin-unsigned",
+  ],
+  [
+    "knock agent hidden from bare callers",
+    "server/src/homeserver.ts",
+    `    if (!p || !this.#visibleTo(p, undefined)) throw notFound();`,
+    `    if (!p || !this.#visibleTo(p, undefined) || p.contactPolicy === "knock") throw notFound();`,
+    "card.a2a-knock-needs-grant",
+  ],
+  [
+    "decline ends failed",
+    "server/src/homeserver.ts",
+    'await this.#endWaiting(convId, task, "TASK_STATE_REJECTED",',
+    'await this.#endWaiting(convId, task, "TASK_STATE_FAILED",',
+    "task.approval-declined",
+  ],
+  [
+    "approval deadline ignored",
+    "server/src/homeserver.ts",
+    "untilTs: deadline ?? this.#now() + APPROVAL_WAIT_MS,",
+    "untilTs: this.#now() + APPROVAL_WAIT_MS,",
+    "task.approval-deadline",
+  ],
 ];
 
 function suite(only) {

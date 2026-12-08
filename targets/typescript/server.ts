@@ -177,6 +177,11 @@ async function run(v: Cmd): Promise<unknown> {
     case "approve":
       await hs.approveTask(str(v, "owner") as PrincipalId, str(v, "taskId") as TaskId);
       return null;
+    case "decline":
+      await hs.declineTask(str(v, "owner") as PrincipalId, str(v, "taskId") as TaskId);
+      return null;
+    case "expireApprovals":
+      return hs.expireApprovals();
     case "revokeGrant":
       await hs.revokeGrant(str(v, "owner") as PrincipalId, str(v, "grantId") as GrantId);
       return null;

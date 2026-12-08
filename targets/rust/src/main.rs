@@ -333,6 +333,12 @@ async fn run(app: &App, v: &Value) -> Result<Value, Value> {
             hs.approve_task(&id("owner")?, &task).await.map_err(hail)?;
             Ok(Value::Null)
         }
+        "decline" => {
+            let task = TaskId::parse(s(v, "taskId")?).map_err(bad)?;
+            hs.decline_task(&id("owner")?, &task).await.map_err(hail)?;
+            Ok(Value::Null)
+        }
+        "expireApprovals" => Ok(json!(hs.expire_approvals().await.map_err(hail)?)),
         "revokeGrant" => {
             let grant = GrantId::parse(s(v, "grantId")?).map_err(bad)?;
             hs.revoke_grant(&id("owner")?, &grant).await.map_err(hail)?;

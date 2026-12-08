@@ -1,10 +1,10 @@
 # Hail conformance: example.com (hailprotocol-rust 0.1.0)
 
-Suite 0.1.0, specification 8e123daf5182.
+Suite 0.1.0, specification 55d4c85827dc.
 
 | Level | Passed | Failed | Skipped | Total | Result |
 |---|---|---|---|---|---|
-| Hail Core | 52 | 0 | 0 | 52 | conformant |
+| Hail Core | 58 | 0 | 0 | 58 | conformant |
 | Hail Group | 0 | 0 | 4 | 4 | not claimed |
 | Hail Bridge | 0 | 0 | 2 | 2 | not claimed |
 
@@ -34,6 +34,10 @@ Suite 0.1.0, specification 8e123daf5182.
 | pass | Core | `card.signed` | positive | 10 §1, §2, 05 §5 | The card is an A2A card with the Hail extension and a JWS by the server key |  |
 | pass | Core | `card.a2a-public-skill` | positive | 09 §5, 10 §3, 08 §2 | A plain A2A caller can use a public skill of an open agent |  |
 | pass | Core | `card.a2a-private-skill` | negative | 08 §2 | A plain A2A caller cannot use an agent that is not open |  |
+| pass | Core | `card.a2a-hail-origin-unsigned` | negative | 10 §3.1, 05 §3.1 | A request that claims a Hail origin without a valid signature is refused, not served as a bare caller |  |
+| pass | Core | `card.a2a-knock-needs-grant` | negative | 10 §3.1 step 4 | A bare caller gets 403 HAIL_GRANT_REQUIRED from a knock agent, since it cannot knock |  |
+| pass | Core | `card.a2a-owner-hidden` | negative | 10 §3.1 step 4, 08 §2 | A bare caller gets 404 HAIL_NOT_FOUND from an agent under the owner policy |  |
+| pass | Core | `card.a2a-open-private-skill` | negative | 10 §3.1 step 6 | A bare caller reaches only publicSkills, even of an open agent |  |
 | pass | Core | `knock.accept` | positive | 08 §3 | Knock, owner accepts, the sender sees accepted with a grant and a conversation |  |
 | pass | Core | `knock.accept-modified` | positive | 08 §3 | acceptModified grants fewer scopes and lists them |  |
 | pass | Core | `knock.accept-once` | positive | 08 §3 | acceptOnce grants exactly one task |  |
@@ -49,6 +53,8 @@ Suite 0.1.0, specification 8e123daf5182.
 | pass | Core | `conversation.sequenced-to-host` | negative | 09 §2, decision 19 | The host refuses a sequenced event for a conversation it hosts |  |
 | pass | Core | `task.flow` | positive | 07 §1, §2, §4 | A granted task runs: only the performer reports, artifact then a terminal state |  |
 | pass | Core | `task.auth-required` | positive | 07 §2.1, 08 §5 | approval ask: the task waits in AUTH_REQUIRED (ownerApproval) until the owner approves |  |
+| pass | Core | `task.approval-declined` | positive | 07 §4 rule 6 | A task the owner declines while it waits for approval ends with TASK_STATE_REJECTED |  |
+| pass | Core | `task.approval-deadline` | positive | 07 §4 rule 6 | A task still waiting for approval at the request's deadlineTs ends with TASK_STATE_FAILED |  |
 | pass | Core | `task.artifact` | positive | 07 §1 step 3, 06 §3 | The artifact carries the agent's parts and matches its schema |  |
 | pass | Core | `task.no-grant` | negative | 08 §1 step 6 | A task for a skill no grant covers is refused |  |
 | pass | Core | `task.revoked-grant` | negative | 08 §5 rule 4 | After the owner revokes the grant, tasks under it are refused |  |

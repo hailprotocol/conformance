@@ -2,7 +2,7 @@
   "suite": {
     "name": "hailprotocol-conformance",
     "version": "0.1.0",
-    "specification": "8e123daf5182757a245445c70c1554ed2c84280d"
+    "specification": "55d4c85827dc1445abb3554186959f1d8b48cc63"
   },
   "target": {
     "serverName": "example.com",
@@ -18,8 +18,8 @@
   "startedAt": "pinned",
   "levels": {
     "core": {
-      "total": 52,
-      "passed": 52,
+      "total": 58,
+      "passed": 58,
       "failed": 0,
       "skipped": 0,
       "conformant": true
@@ -257,6 +257,42 @@
       "ms": 0
     },
     {
+      "id": "card.a2a-hail-origin-unsigned",
+      "level": "core",
+      "section": "10 §3.1, 05 §3.1",
+      "title": "A request that claims a Hail origin without a valid signature is refused, not served as a bare caller",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "card.a2a-knock-needs-grant",
+      "level": "core",
+      "section": "10 §3.1 step 4",
+      "title": "A bare caller gets 403 HAIL_GRANT_REQUIRED from a knock agent, since it cannot knock",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "card.a2a-owner-hidden",
+      "level": "core",
+      "section": "10 §3.1 step 4, 08 §2",
+      "title": "A bare caller gets 404 HAIL_NOT_FOUND from an agent under the owner policy",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "card.a2a-open-private-skill",
+      "level": "core",
+      "section": "10 §3.1 step 6",
+      "title": "A bare caller reaches only publicSkills, even of an open agent",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
       "id": "knock.accept",
       "level": "core",
       "section": "08 §3",
@@ -387,6 +423,24 @@
       "level": "core",
       "section": "07 §2.1, 08 §5",
       "title": "approval ask: the task waits in AUTH_REQUIRED (ownerApproval) until the owner approves",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "task.approval-declined",
+      "level": "core",
+      "section": "07 §4 rule 6",
+      "title": "A task the owner declines while it waits for approval ends with TASK_STATE_REJECTED",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "task.approval-deadline",
+      "level": "core",
+      "section": "07 §4 rule 6",
+      "title": "A task still waiting for approval at the request's deadlineTs ends with TASK_STATE_FAILED",
       "kind": "positive",
       "outcome": "pass",
       "ms": 0

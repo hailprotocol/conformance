@@ -109,17 +109,34 @@ async function taskDone(
 }
 
 /** A plain A2A SendMessage with no Hail signature. */
-function a2a(w: World, agent: string, words: string) {
+function a2a(
+  w: World,
+  agent: string,
+  words: string,
+  headers: Record<string, string> = {},
+  skill?: string,
+) {
   const body = JSON.stringify({
     message: { role: "ROLE_USER", messageId: ulid(Date.now()), parts: [{ text: words }] },
+    ...(skill ? { metadata: { [EXTENSION_URI]: { skill } } } : {}),
   });
   return localRequest(
     w.target.apiPort,
     "POST",
     `/_hail/a2a/v1/${enc(agent)}`,
-    { host: w.apiHost, "content-type": "application/json" },
+    { host: w.apiHost, "content-type": "application/json", ...headers },
     new TextEncoder().encode(body),
   );
+}
+
+/** The error code in an answer body, if any. */
+function bodyCode(a: { body: Uint8Array }): string | undefined {
+  try {
+    const v = JSON.parse(fromUtf8(a.body)) as unknown;
+    return isObject(v) && typeof v.code === "string" ? v.code : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const someone = (): PrincipalId => newPrincipalId(ORG as never, Date.now());
@@ -584,6 +601,64 @@ export const coreCases: Case[] = [
     },
   },
 
+  {
+    id: "card.a2a-hail-origin-unsigned",
+    section: "10 §3.1, 05 §3.1",
+    title:
+      "A request that claims a Hail origin without a valid signature is refused, not served as a bare caller",
+    kind: "negative",
+    run: async (w) => {
+      const t = await w.targetPair("open", [SKILL]);
+      const answer = await a2a(w, t.agent, "Any slot on Tuesday?", { "hail-origin": ORG });
+      expect(
+        answer.status === 401 && bodyCode(answer) === "HAIL_UNAUTHORIZED",
+        `A2A entry point answered ${answer.status} ${bodyCode(answer)}, expected 401 HAIL_UNAUTHORIZED`,
+      );
+    },
+  },
+  {
+    id: "card.a2a-knock-needs-grant",
+    section: "10 §3.1 step 4",
+    title: "A bare caller gets 403 HAIL_GRANT_REQUIRED from a knock agent, since it cannot knock",
+    kind: "negative",
+    run: async (w) => {
+      const t = await w.targetPair("knock");
+      const answer = await a2a(w, t.agent, "hi");
+      expect(
+        answer.status === 403 && bodyCode(answer) === "HAIL_GRANT_REQUIRED",
+        `A2A entry point answered ${answer.status} ${bodyCode(answer)}, expected 403 HAIL_GRANT_REQUIRED`,
+      );
+    },
+  },
+  {
+    id: "card.a2a-owner-hidden",
+    section: "10 §3.1 step 4, 08 §2",
+    title: "A bare caller gets 404 HAIL_NOT_FOUND from an agent under the owner policy",
+    kind: "negative",
+    run: async (w) => {
+      const t = await w.targetPair("owner");
+      const answer = await a2a(w, t.agent, "hi");
+      expect(
+        answer.status === 404 && bodyCode(answer) === "HAIL_NOT_FOUND",
+        `A2A entry point answered ${answer.status} ${bodyCode(answer)}, expected 404 HAIL_NOT_FOUND`,
+      );
+    },
+  },
+  {
+    id: "card.a2a-open-private-skill",
+    section: "10 §3.1 step 6",
+    title: "A bare caller reaches only publicSkills, even of an open agent",
+    kind: "negative",
+    run: async (w) => {
+      const t = await w.targetPair("open", []);
+      const answer = await a2a(w, t.agent, "hi", {}, SKILL);
+      expect(
+        answer.status === 403 && bodyCode(answer) === "HAIL_GRANT_REQUIRED",
+        `A2A entry point answered ${answer.status} ${bodyCode(answer)}, expected 403 HAIL_GRANT_REQUIRED`,
+      );
+    },
+  },
+
   // ---- 08 §3 Knock --------------------------------------------------------------------
   {
     id: "knock.accept",
@@ -970,6 +1045,48 @@ export const coreCases: Case[] = [
         seq.indexOf("TASK_STATE_WORKING") > seq.indexOf("TASK_STATE_AUTH_REQUIRED"),
         `states ${seq.join(", ")}`,
       );
+    },
+  },
+  {
+    id: "task.approval-declined",
+    section: "07 §4 rule 6",
+    title: "A task the owner declines while it waits for approval ends with TASK_STATE_REJECTED",
+    run: async (w) => {
+      const link = await w.connect({ approval: "ask" });
+      const r = await w.org.requestTask(link.s.agent, link.conv, SKILL, [{ text: "Hold a slot" }], {
+        grantId: link.grantId,
+        performer: link.t.agent as PrincipalId,
+      });
+      await taskDone(w, link.conv, r.taskId, "TASK_STATE_AUTH_REQUIRED");
+      await w.target.call("decline", { owner: link.t.owner, taskId: r.taskId });
+      const copy = await taskDone(w, link.conv, r.taskId, "TASK_STATE_REJECTED");
+      const seq = states(copy, r.taskId);
+      expect(!seq.includes("TASK_STATE_COMPLETED"), `states ${seq.join(", ")}`);
+      const pending = (await w.target.call("pendingApprovals", {
+        owner: link.t.owner,
+      })) as string[];
+      expect(!pending.includes(r.taskId), "the declined task is still in the approval inbox");
+    },
+  },
+  {
+    id: "task.approval-deadline",
+    section: "07 §4 rule 6",
+    title:
+      "A task still waiting for approval at the request's deadlineTs ends with TASK_STATE_FAILED",
+    run: async (w) => {
+      const link = await w.connect({ approval: "ask" });
+      const deadlineTs = Date.now() + 1_500;
+      const r = await w.org.requestTask(link.s.agent, link.conv, SKILL, [{ text: "Hold a slot" }], {
+        grantId: link.grantId,
+        performer: link.t.agent as PrincipalId,
+        budget: { deadlineTs },
+      });
+      await taskDone(w, link.conv, r.taskId, "TASK_STATE_AUTH_REQUIRED");
+      await new Promise((ok) => setTimeout(ok, Math.max(0, deadlineTs - Date.now()) + 200));
+      await w.target.call("expireApprovals", {});
+      const copy = await taskDone(w, link.conv, r.taskId, "TASK_STATE_FAILED");
+      const seq = states(copy, r.taskId);
+      expect(!seq.includes("TASK_STATE_COMPLETED"), `states ${seq.join(", ")}`);
     },
   },
   {
