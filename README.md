@@ -42,6 +42,24 @@ pnpm hail-conformance --attach 8448:9000
 Options: `--out <dir>` (default `out/`), `--name <label>`, `--only <regex>` on
 case IDs. The exit code is 0 only when every Hail Core case passes.
 
+Two environment variables let `--attach` reach a homeserver that already runs
+behind real TLS, such as the servers of
+[hailprotocol/testnet](https://github.com/hailprotocol/testnet):
+
+| Variable             | Effect                                                                                                     |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `HAIL_LIVE=1`        | A federation port of `443` means HTTPS to the host in `Host` (also the SNI), not plain HTTP to `127.0.0.1` |
+| `HAIL_CONTROL_TOKEN` | Sent as `Authorization: Bearer <token>` on every control call                                              |
+
+```sh
+# The control port stays local to the server; the federation API is public.
+HAIL_LIVE=1 HAIL_CONTROL_TOKEN="$(cat control.token)" \
+  pnpm hail-conformance --attach 443:18470 --name ts.hailprotocol.dev
+```
+
+The suite still plays `example.org` in memory and tells the target where it
+lives through the `network` command, so the target must accept that command.
+
 Each run writes three files:
 
 | File          | For                                                                                   |

@@ -84,7 +84,12 @@ export class Target {
   async call(cmd: string, args: Record<string, unknown> = {}): Promise<unknown> {
     const answer = await fetch(`http://127.0.0.1:${this.controlPort}/control`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        ...(process.env.HAIL_CONTROL_TOKEN
+          ? { authorization: `Bearer ${process.env.HAIL_CONTROL_TOKEN}` }
+          : {}),
+      },
       body: JSON.stringify({ cmd, ...args }),
     });
     const body = (await answer.json()) as {
