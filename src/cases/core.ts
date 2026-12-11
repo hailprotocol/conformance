@@ -77,6 +77,47 @@ function text(
   });
 }
 
+/** Localpart of a handle. */
+function localpartOf(handle: string): string {
+  return handle.slice(1, handle.lastIndexOf(":"));
+}
+
+/** Renames a target principal through the control channel and returns the update it sent. */
+async function renameOnTarget(
+  w: World,
+  principal: string,
+  handle: string,
+): Promise<{ handle: string; previousHandle: string; changedTs: number }> {
+  const u = (await w.target.call("renameHandle", {
+    principal,
+    localpart: `${localpartOf(handle)}.renamed`,
+  })) as { principalId: string; handle: string; previousHandle: string; changedTs: number };
+  expect(u.principalId === principal, "renameHandle answers the update of that principal");
+  expect(u.previousHandle === handle, "previousHandle is the old handle");
+  expect(u.handle === `@${localpartOf(handle)}.renamed:${w.name}`, `new handle ${u.handle}`);
+  return u;
+}
+
+/** A handle update of a suite principal, sent raw to the target by example.org. */
+function postHandle(
+  w: World,
+  pathPrincipal: string,
+  body: JsonObject,
+  options: { edit?: (h: Record<string, string>) => void } = {},
+) {
+  return w.raw({
+    method: "POST",
+    path: `principals/${enc(pathPrincipal)}/handle`,
+    body,
+    ...(options.edit ? { edit: options.edit } : {}),
+  });
+}
+
+/** The handle the target shows for a principal. */
+async function shownHandle(w: World, principal: string): Promise<string | null> {
+  return (await w.target.call("handleOf", { principal })) as string | null;
+}
+
 /** A raw task request of the suite agent. */
 function request(
   w: World,
@@ -1332,6 +1373,214 @@ export const coreCases: Case[] = [
       const path = `media/${enc(w.name)}/${enc(newOpaque(Date.now()))}`;
       expectError(await w.raw({ path, sign: false }), 401, "HAIL_UNAUTHORIZED", "unsigned media");
       expectError(await w.raw({ path }), 404, "HAIL_NOT_FOUND", "unknown media");
+    },
+  },
+
+  // ---- 02 §3, 04 §2 and §3, 09 §6 handle renames -------------------------------------------
+  {
+    id: "handle.moved-resolve",
+    section: "02 §3 rule 2, 04 §2 rule 3",
+    title: "After a rename the old handle answers 410 HAIL_HANDLE_MOVED with the new handle",
+    run: async (w) => {
+      const t = await w.targetPair("knock");
+      const u = await renameOnTarget(w, t.agent, t.agentHandle);
+      const old = await w.raw({ path: `resolve/${enc(t.agentHandle)}` });
+      expectError(old, 410, "HAIL_HANDLE_MOVED", "resolve of the old handle");
+      schema("error", old.json, "moved answer");
+      expect(
+        (old.json as JsonObject).handle === u.handle,
+        "the moved answer carries the new handle",
+      );
+      const now = await w.raw({ path: `resolve/${enc(u.handle)}` });
+      expect(now.status === 200, `resolve of the new handle answered ${now.status}`);
+      expect((now.json as JsonObject).principalId === t.agent, "same principal ID");
+    },
+  },
+  {
+    id: "handle.moved-hidden",
+    section: "04 §2 rule 3",
+    title: "The old handle of a hidden principal answers exactly like a missing handle",
+    kind: "negative",
+    run: async (w) => {
+      const t = await w.targetPair("owner");
+      await renameOnTarget(w, t.agent, t.agentHandle);
+      const old = await w.raw({ path: `resolve/${enc(t.agentHandle)}` });
+      const missing = await w.raw({ path: `resolve/${enc(`@nobody.here:${w.name}`)}` });
+      expectError(old, 404, "HAIL_NOT_FOUND", "old handle of a hidden agent");
+      expect(
+        canonicalize(old.json) === canonicalize(missing.json),
+        "old handle and missing bodies differ",
+      );
+    },
+  },
+  {
+    id: "handle.card-principal-id",
+    section: "04 §3, 10 §1",
+    title: "The card keeps the principal ID and shows the new handle after a rename",
+    run: async (w) => {
+      const t = await w.targetPair("knock");
+      const u = await renameOnTarget(w, t.agent, t.agentHandle);
+      const a = await w.raw({ path: `principals/${enc(t.agent)}/card` });
+      expect(a.status === 200, `card answered ${a.status}`);
+      const params = verifyCard(a.json as AgentCard, await w.targetKeys(), Date.now());
+      expect(params.principalId === t.agent, "extension principalId");
+      expect(params.handle === u.handle, `extension handle ${params.handle}`);
+    },
+  },
+  {
+    id: "handle.update-sent",
+    section: "09 §6 sending",
+    title: "A rename reaches a server that holds the principal as a signed handle update",
+    run: async (w) => {
+      const link = await w.connect();
+      await w.org.peerCard(link.t.agent as PrincipalId);
+      expect(
+        (await w.org.handleOf(link.t.agent as PrincipalId)) === link.t.agentHandle,
+        "example.org shows the old handle first",
+      );
+      const u = await renameOnTarget(w, link.t.agent, link.t.agentHandle);
+      await until(
+        async () => (await w.org.handleOf(link.t.agent as PrincipalId)) === u.handle,
+        "example.org shows the new handle",
+      );
+      const kept = await w.org.store.peerHandle(link.t.agent as PrincipalId);
+      expect(kept?.changedTs === u.changedTs, "the update carries the changedTs of the rename");
+    },
+  },
+  {
+    id: "handle.update-received",
+    section: "09 §6 receiving, 02 §3 rule 8",
+    title: "The target shows the new handle of a principal it holds, keyed by principal ID",
+    run: async (w) => {
+      const link = await w.connect();
+      const before = await w.org.handleOf(link.s.agent);
+      expect(before !== undefined, "suite agent has a handle");
+      const failedBefore = w.org.deliveryFailures().length;
+      const u = await w.org.renameHandle(link.s.agent, `${localpartOf(before as string)}.renamed`);
+      const failed = w.org.deliveryFailures().slice(failedBefore);
+      expect(failed.length === 0, `delivery failed: ${failed.join(", ")}`);
+      await until(
+        async () => (await shownHandle(w, link.s.agent)) === u.handle,
+        "the target shows the new handle",
+      );
+      // Rights stay with the principal ID: the renamed agent still talks.
+      const { results } = await w.propose([text(w, link, "after the rename")]);
+      expect(results[0]?.eventId, `message after the rename: ${resultCode(results[0])}`);
+    },
+  },
+  {
+    id: "handle.update-signature",
+    section: "09 §6, 05 §3.1",
+    title: "A handle update with a broken signature is refused and changes nothing",
+    kind: "negative",
+    run: async (w) => {
+      const link = await w.connect();
+      const shown = await shownHandle(w, link.s.agent);
+      const a = await postHandle(
+        w,
+        link.s.agent,
+        {
+          principalId: link.s.agent,
+          handle: `@forged.${Date.now()}:${ORG}`,
+          previousHandle: shown ?? `@before:${ORG}`,
+          changedTs: Date.now(),
+        },
+        {
+          edit: (h) => {
+            const k = Object.keys(h).find((x) => x.toLowerCase() === "signature") as string;
+            const v = h[k] as string;
+            h[k] = `${v.slice(0, 8)}${v[8] === "A" ? "B" : "A"}${v.slice(9)}`;
+          },
+        },
+      );
+      expectError(a, 401, "HAIL_UNAUTHORIZED", "broken signature");
+      expect((await shownHandle(w, link.s.agent)) === shown, "the shown handle did not change");
+    },
+  },
+  {
+    id: "handle.update-other-server",
+    section: "09 §6 receiving step 2, decision 34",
+    title: "A server may not send a handle update for a principal of another server",
+    kind: "negative",
+    run: async (w) => {
+      const t = await w.targetPair("knock");
+      const a = await postHandle(w, t.agent, {
+        principalId: t.agent,
+        handle: `@${localpartOf(t.agentHandle)}.stolen:${w.name}`,
+        previousHandle: t.agentHandle,
+        changedTs: Date.now(),
+      });
+      expectError(a, 403, "HAIL_FORBIDDEN", "update for the target's own principal");
+      const r = await w.raw({ path: `resolve/${enc(t.agentHandle)}` });
+      expect(r.status === 200, `the target's own handle still resolves, ${r.status}`);
+    },
+  },
+  {
+    id: "handle.update-checks",
+    section: "09 §6 receiving steps 1, 3 and 4",
+    title: "Path, both handles and the clock of a handle update are checked",
+    kind: "negative",
+    run: async (w) => {
+      const link = await w.connect();
+      const shown = (await shownHandle(w, link.s.agent)) ?? `@before:${ORG}`;
+      const good = {
+        principalId: link.s.agent,
+        handle: `@checked.${Date.now()}:${ORG}`,
+        previousHandle: shown,
+        changedTs: Date.now(),
+      };
+      const cases: [string, string, JsonObject][] = [
+        ["path names another principal", link.s.owner, good],
+        ["new handle on another server", link.s.agent, { ...good, handle: `@checked:${w.name}` }],
+        ["same handles", link.s.agent, { ...good, handle: shown, previousHandle: shown }],
+        ["changedTs far ahead", link.s.agent, { ...good, changedTs: Date.now() + 120_000 }],
+        ["unknown field", link.s.agent, { ...good, extra: 1 }],
+      ];
+      for (const [what, path, body] of cases)
+        expectError(await postHandle(w, path, body), 400, "HAIL_BAD_REQUEST", what);
+      expect((await shownHandle(w, link.s.agent)) === shown, "the shown handle did not change");
+    },
+  },
+  {
+    id: "handle.update-older-ignored",
+    section: "09 §6 receiving step 6, decision 33",
+    title: "An older or equal changedTs is answered 200 and changes nothing",
+    kind: "negative",
+    run: async (w) => {
+      const link = await w.connect();
+      const t0 = Date.now();
+      const newer = `@newer.${t0}:${ORG}`;
+      const first = await postHandle(w, link.s.agent, {
+        principalId: link.s.agent,
+        handle: newer,
+        previousHandle: `@before.${t0}:${ORG}`,
+        changedTs: t0,
+      });
+      expect(first.status === 200, `first update answered ${first.status}`);
+      expect(canonicalize(first.json) === "{}", "the answer body is {}");
+      expect((await shownHandle(w, link.s.agent)) === newer, "the target shows the newer handle");
+      for (const ts of [t0 - 1000, t0]) {
+        const late = await postHandle(w, link.s.agent, {
+          principalId: link.s.agent,
+          handle: `@older.${ts}.${t0}:${ORG}`,
+          previousHandle: newer,
+          changedTs: ts,
+        });
+        expect(late.status === 200, `late update answered ${late.status}`);
+      }
+      expect(
+        (await shownHandle(w, link.s.agent)) === newer,
+        "a late update rolled the handle back",
+      );
+      const stranger = `@~01M9ZZZZZZZZZZZZZZZZZZZZZZ:${ORG}`;
+      const unknown = await postHandle(w, stranger, {
+        principalId: stranger,
+        handle: `@x.new:${ORG}`,
+        previousHandle: `@x:${ORG}`,
+        changedTs: t0,
+      });
+      expect(unknown.status === 200, `update of an unknown principal answered ${unknown.status}`);
+      expect((await shownHandle(w, stranger)) === null, "an unknown principal is not stored");
     },
   },
 

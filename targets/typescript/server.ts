@@ -156,6 +156,10 @@ async function run(v: Cmd): Promise<unknown> {
         agentHandle: `@${localpart}.assistant:${hs.serverName}`,
       };
     }
+    case "renameHandle":
+      return hs.renameHandle(str(v, "principal") as PrincipalId, str(v, "localpart"));
+    case "handleOf":
+      return (await hs.handleOf(str(v, "principal") as PrincipalId)) ?? null;
     case "setPolicy":
       await hs.setContactPolicy(
         str(v, "owner") as PrincipalId,

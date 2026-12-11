@@ -2,7 +2,7 @@
   "suite": {
     "name": "hailprotocol-conformance",
     "version": "0.1.0",
-    "specification": "55d4c85827dc1445abb3554186959f1d8b48cc63"
+    "specification": "4cfd2a673a729147a8a00858554a38760843e8b5"
   },
   "target": {
     "serverName": "example.com",
@@ -18,8 +18,8 @@
   "startedAt": "pinned",
   "levels": {
     "core": {
-      "total": 58,
-      "passed": 58,
+      "total": 67,
+      "passed": 67,
       "failed": 0,
       "skipped": 0,
       "conformant": true
@@ -549,6 +549,87 @@
       "level": "core",
       "section": "09 §1",
       "title": "GET media needs a signature and hides unknown files",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "handle.moved-resolve",
+      "level": "core",
+      "section": "02 §3 rule 2, 04 §2 rule 3",
+      "title": "After a rename the old handle answers 410 HAIL_HANDLE_MOVED with the new handle",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "handle.moved-hidden",
+      "level": "core",
+      "section": "04 §2 rule 3",
+      "title": "The old handle of a hidden principal answers exactly like a missing handle",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "handle.card-principal-id",
+      "level": "core",
+      "section": "04 §3, 10 §1",
+      "title": "The card keeps the principal ID and shows the new handle after a rename",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "handle.update-sent",
+      "level": "core",
+      "section": "09 §6 sending",
+      "title": "A rename reaches a server that holds the principal as a signed handle update",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "handle.update-received",
+      "level": "core",
+      "section": "09 §6 receiving, 02 §3 rule 8",
+      "title": "The target shows the new handle of a principal it holds, keyed by principal ID",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "handle.update-signature",
+      "level": "core",
+      "section": "09 §6, 05 §3.1",
+      "title": "A handle update with a broken signature is refused and changes nothing",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "handle.update-other-server",
+      "level": "core",
+      "section": "09 §6 receiving step 2, decision 34",
+      "title": "A server may not send a handle update for a principal of another server",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "handle.update-checks",
+      "level": "core",
+      "section": "09 §6 receiving steps 1, 3 and 4",
+      "title": "Path, both handles and the clock of a handle update are checked",
+      "kind": "negative",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "handle.update-older-ignored",
+      "level": "core",
+      "section": "09 §6 receiving step 6, decision 33",
+      "title": "An older or equal changedTs is answered 200 and changes nothing",
       "kind": "negative",
       "outcome": "pass",
       "ms": 0

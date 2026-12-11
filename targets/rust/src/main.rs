@@ -260,19 +260,21 @@ async fn run(app: &App, v: &Value) -> Result<Value, Value> {
         "network" => network(app, v).map(|_| Value::Null),
         "newPair" => {
             let lp = s(v, "localpart")?;
-            let owner = hs.create_person(lp, lp);
+            let owner = hs.create_person(lp, lp).map_err(hail)?;
             let skill = SkillDef {
                 id: SkillId::parse(SKILL).expect("skill"),
                 name: "Find a meeting time".into(),
                 description: "Finds a free slot in the calendar of its owner.".into(),
                 tags: vec!["calendar".into()],
             };
-            let agent = hs.create_agent(
-                &format!("{lp}.assistant"),
-                &owner,
-                &format!("Assistant of {lp}"),
-                vec![skill],
-            );
+            let agent = hs
+                .create_agent(
+                    &format!("{lp}.assistant"),
+                    &owner,
+                    &format!("Assistant of {lp}"),
+                    vec![skill],
+                )
+                .map_err(hail)?;
             hs.set_agent(&agent, Arc::new(Scheduler));
             hs.set_contact_policy(
                 &owner,
@@ -288,6 +290,14 @@ async fn run(app: &App, v: &Value) -> Result<Value, Value> {
                 "agentHandle": format!("@{lp}.assistant:{}", hs.server_name()),
             }))
         }
+        "renameHandle" => {
+            let update = hs
+                .rename_handle(&id("principal")?, s(v, "localpart")?)
+                .await
+                .map_err(hail)?;
+            Ok(serde_json::to_value(update).map_err(bad)?)
+        }
+        "handleOf" => Ok(json!(hs.handle_of(&id("principal")?))),
         "setPolicy" => {
             hs.set_contact_policy(
                 &id("owner")?,

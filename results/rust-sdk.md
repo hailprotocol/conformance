@@ -1,10 +1,10 @@
 # Hail conformance: example.com (hailprotocol-rust 0.1.0)
 
-Suite 0.1.0, specification 55d4c85827dc.
+Suite 0.1.0, specification 4cfd2a673a72.
 
 | Level | Passed | Failed | Skipped | Total | Result |
 |---|---|---|---|---|---|
-| Hail Core | 58 | 0 | 0 | 58 | conformant |
+| Hail Core | 67 | 0 | 0 | 67 | conformant |
 | Hail Group | 0 | 0 | 4 | 4 | not claimed |
 | Hail Bridge | 0 | 0 | 2 | 2 | not claimed |
 
@@ -67,6 +67,15 @@ Suite 0.1.0, specification 55d4c85827dc.
 | pass | Core | `block.silent-drop` | negative | 08 §7, decision 15 | A blocked sender gets success with the next depth's eventId, and nothing is stored |  |
 | pass | Core | `media.hash-required` | positive | 06 §8, 02 | A Part with a hail:// file needs sha256 and size; with them it is accepted |  |
 | pass | Core | `media.endpoint-signed` | negative | 09 §1 | GET media needs a signature and hides unknown files |  |
+| pass | Core | `handle.moved-resolve` | positive | 02 §3 rule 2, 04 §2 rule 3 | After a rename the old handle answers 410 HAIL_HANDLE_MOVED with the new handle |  |
+| pass | Core | `handle.moved-hidden` | negative | 04 §2 rule 3 | The old handle of a hidden principal answers exactly like a missing handle |  |
+| pass | Core | `handle.card-principal-id` | positive | 04 §3, 10 §1 | The card keeps the principal ID and shows the new handle after a rename |  |
+| pass | Core | `handle.update-sent` | positive | 09 §6 sending | A rename reaches a server that holds the principal as a signed handle update |  |
+| pass | Core | `handle.update-received` | positive | 09 §6 receiving, 02 §3 rule 8 | The target shows the new handle of a principal it holds, keyed by principal ID |  |
+| pass | Core | `handle.update-signature` | negative | 09 §6, 05 §3.1 | A handle update with a broken signature is refused and changes nothing |  |
+| pass | Core | `handle.update-other-server` | negative | 09 §6 receiving step 2, decision 34 | A server may not send a handle update for a principal of another server |  |
+| pass | Core | `handle.update-checks` | negative | 09 §6 receiving steps 1, 3 and 4 | Path, both handles and the clock of a handle update are checked |  |
+| pass | Core | `handle.update-older-ignored` | negative | 09 §6 receiving step 6, decision 33 | An older or equal changedTs is answered 200 and changes nothing |  |
 | pass | Core | `errors.body` | positive | 14 | Errors use the error body, and unknown paths answer 404 HAIL_NOT_FOUND |  |
 | skip | Group | `group.create` | positive | 06 §1, §3.1 | A group conversation with three members from three servers | the target does not claim Hail Group |
 | skip | Group | `group.performer-required` | positive | 07 §5 rule 1, decision 12 | A group task request without performer is refused | the target does not claim Hail Group |
