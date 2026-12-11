@@ -1,6 +1,6 @@
 # Hail conformance: example.com (hailprotocol-typescript 0.1.0)
 
-Suite 0.1.0, specification 4cfd2a673a72.
+Suite 0.1.0, specification 8e4dda5149d9.
 
 | Level | Passed | Failed | Skipped | Total | Result |
 |---|---|---|---|---|---|

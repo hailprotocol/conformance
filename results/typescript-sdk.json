@@ -2,7 +2,7 @@
   "suite": {
     "name": "hailprotocol-conformance",
     "version": "0.1.0",
-    "specification": "4cfd2a673a729147a8a00858554a38760843e8b5"
+    "specification": "8e4dda5149d9379e124021b5515e2944b9bc7fff"
   },
   "target": {
     "serverName": "example.com",
