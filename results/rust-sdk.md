@@ -1,10 +1,10 @@
 # Hail conformance: example.com (hailprotocol-rust 0.1.0)
 
-Suite 0.1.0, specification 8e4dda5149d9.
+Suite 0.1.0, specification 6b37923ea64b.
 
 | Level | Passed | Failed | Skipped | Total | Result |
 |---|---|---|---|---|---|
-| Hail Core | 67 | 0 | 0 | 67 | conformant |
+| Hail Core | 70 | 0 | 0 | 70 | conformant |
 | Hail Group | 0 | 0 | 4 | 4 | not claimed |
 | Hail Bridge | 0 | 0 | 2 | 2 | not claimed |
 
@@ -77,6 +77,9 @@ Suite 0.1.0, specification 8e4dda5149d9.
 | pass | Core | `handle.update-checks` | negative | 09 §6 receiving steps 1, 3 and 4 | Path, both handles and the clock of a handle update are checked |  |
 | pass | Core | `handle.update-older-ignored` | negative | 09 §6 receiving step 6, decision 33 | An older or equal changedTs is answered 200 and changes nothing |  |
 | pass | Core | `errors.body` | positive | 14 | Errors use the error body, and unknown paths answer 404 HAIL_NOT_FOUND |  |
+| pass | Core | `pair.knock-reuses` | positive | 06 §1.1 rule 2, 08 §3 | A knock back is accepted into the direct conversation the pair already has |  |
+| pass | Core | `pair.merge-host` | positive | 06 §1.1 rules 3 to 5 | As host of the later conversation the target merges it into the earlier one |  |
+| pass | Core | `pair.merge-participant` | positive | 06 §1.1 rule 6 | As a participant the target keeps a merge tombstone and the merged history |  |
 | skip | Group | `group.create` | positive | 06 §1, §3.1 | A group conversation with three members from three servers | the target does not claim Hail Group |
 | skip | Group | `group.performer-required` | positive | 07 §5 rule 1, decision 12 | A group task request without performer is refused | the target does not claim Hail Group |
 | skip | Group | `group.fan-out` | positive | 06 §4 rule 3 | The host delivers every event to every participant server | the target does not claim Hail Group |

@@ -16,6 +16,7 @@ import {
   hailParams,
   isObject,
   type JsonObject,
+  type KnockStatus,
   newOpaque,
   newPrincipalId,
   type PrincipalId,
@@ -1604,6 +1605,157 @@ export const coreCases: Case[] = [
         },
       });
       expect(big.status === 413 || big.status === 400, `51 events answered ${big.status}`);
+    },
+  },
+
+  // ---- 06 §1.1, 08 §3 one direct conversation per pair --------------------------------------
+  {
+    id: "pair.knock-reuses",
+    section: "06 §1.1 rule 2, 08 §3",
+    title: "A knock back is accepted into the direct conversation the pair already has",
+    run: async (w) => {
+      const t = await w.targetPair("knock");
+      const s = await w.suitePair();
+      const out = (await w.target.call("knock", {
+        agent: t.agent,
+        to: s.agent,
+        scopes: [SCOPE],
+      })) as { knockId: string };
+      await w.org.answerKnock(s.owner, out.knockId as never, { kind: "accept" });
+      const first = (await w.target.call("knockStatus", {
+        server: ORG,
+        knockId: out.knockId,
+      })) as KnockStatus;
+      const conv = first.conversation as ConversationId;
+      expect(conv?.endsWith(`:${ORG}`), "the suite hosts the first conversation");
+      await until(
+        async () => (await w.targetCopy(conv).catch(() => [])).length > 0,
+        "the invite reached the target",
+      );
+      const back = await w.org.knock(s.agent, t.agent as PrincipalId, "Back", [SCOPE]);
+      await w.target.call("answerKnock", {
+        owner: t.owner,
+        knockId: back.knockId,
+        answer: "accept",
+      });
+      const st = await w.org.client.knockStatus(w.name as never, back.knockId as never);
+      expect(st.status === "accepted" && st.grantId, "the knock back was accepted with a grant");
+      expect(
+        st.conversation === conv,
+        `the accepted knock names ${st.conversation}, expected the live conversation ${conv}`,
+      );
+      expect(
+        (await w.org.store.directsOf(s.agent, t.agent as PrincipalId)).length === 1,
+        "the suite sees one direct conversation for the pair",
+      );
+    },
+  },
+  {
+    id: "pair.merge-host",
+    section: "06 §1.1 rules 3 to 5",
+    title: "As host of the later conversation the target merges it into the earlier one",
+    run: async (w) => {
+      const t = await w.targetPair("knock");
+      const s = await w.suitePair();
+      // The suite makes the earlier conversation, but its invite never reaches the target.
+      const out = (await w.target.call("knock", {
+        agent: t.agent,
+        to: s.agent,
+        scopes: [SCOPE],
+      })) as { knockId: string };
+      const host = w.apiHost.replace(/:\d+$/, "");
+      const off = w.out.intercept((r) =>
+        r.url.startsWith(`https://${host}`) && r.url.includes("/send/") ? "drop" : "send",
+      );
+      await w.org.answerKnock(s.owner, out.knockId as never, { kind: "accept" });
+      off();
+      const earlier = (await w.org.store.directsOf(s.agent, t.agent as PrincipalId))[0];
+      expect(earlier, "the suite made a conversation");
+      // Not knowing it, the target makes a second one for the knock back.
+      const back = await w.org.knock(s.agent, t.agent as PrincipalId, "Back", [SCOPE]);
+      await w.target.call("answerKnock", {
+        owner: t.owner,
+        knockId: back.knockId,
+        answer: "accept",
+      });
+      const st = await w.org.client.knockStatus(w.name as never, back.knockId as never);
+      const later = st.conversation as ConversationId;
+      expect(later && later !== earlier, "the target made its own conversation");
+      await w.org.join(s.agent, later);
+      // The target learns of the earlier one when its agent joins it.
+      await w.target.call("join", { agent: t.agent, conversation: earlier });
+      let tomb: HailEvent | undefined;
+      await until(async () => {
+        tomb = (await w.copy(later)).find((e) => e.type === "hail.conversation.tombstone");
+        return tomb;
+      }, "the target posted the merge tombstone");
+      const c = tomb?.content as JsonObject;
+      expect(
+        c.successor === earlier && c.reason === "merged",
+        `tombstone ${JSON.stringify(c)}, expected successor ${earlier} and reason merged`,
+      );
+      expect(tomb?.sender === t.agent, "the creator of the conversation sends the tombstone");
+      let code: string | undefined;
+      try {
+        await w.org.sendText(s.agent, later, "late");
+      } catch (e) {
+        code = (e as { code?: string }).code;
+      }
+      expect(
+        code === "HAIL_FORBIDDEN",
+        `an event after the merge got ${code}, expected HAIL_FORBIDDEN`,
+      );
+      const again = await w.org.client.knockStatus(w.name as never, back.knockId as never);
+      expect(
+        again.conversation === earlier,
+        `the knock now names ${again.conversation}, expected the survivor ${earlier}`,
+      );
+    },
+  },
+  {
+    id: "pair.merge-participant",
+    section: "06 §1.1 rule 6",
+    title: "As a participant the target keeps a merge tombstone and the merged history",
+    run: async (w) => {
+      const link = await w.connect();
+      const { t, s, conv: earlier } = link;
+      await w.target.call("sendText", { agent: t.agent, conversation: earlier, text: "earlier" });
+      // A suite store from before draft 5 makes a second conversation for the knock back.
+      const store = w.org.store;
+      const real = store.directsOf.bind(store);
+      store.directsOf = async () => [];
+      let later: ConversationId | undefined;
+      try {
+        const out = (await w.target.call("knock", {
+          agent: t.agent,
+          to: s.agent,
+          scopes: [SCOPE],
+        })) as { knockId: string };
+        const before = new Set(await store.conversationIds());
+        await w.org.answerKnock(s.owner, out.knockId as never, { kind: "accept" });
+        later = (await store.conversationIds()).find((c) => !before.has(c));
+      } finally {
+        store.directsOf = real;
+      }
+      expect(later, "the suite made a second conversation");
+      await w.target.call("join", { agent: t.agent, conversation: later });
+      await w.org.mergeDirects(s.agent, t.agent as PrincipalId);
+      await until(async () => {
+        const theirs = await w.targetCopy(later as string);
+        return theirs.some((e) => e.type === "hail.conversation.tombstone");
+      }, "the merge tombstone reached the target");
+      const theirs = await w.targetCopy(later as string);
+      const ours = await w.copy(later as ConversationId);
+      expect(
+        canonicalize(theirs) === canonicalize(ours),
+        "the target copy of the merged conversation equals the host log",
+      );
+      const kept = await w.targetCopy(earlier);
+      expect(
+        kept.some((e) => (e.content as JsonObject).parts !== undefined),
+        "the survivor keeps its messages",
+      );
+      await w.target.call("sendText", { agent: t.agent, conversation: earlier, text: "after" });
     },
   },
 ];

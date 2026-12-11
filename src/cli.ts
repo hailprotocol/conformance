@@ -24,7 +24,7 @@ import { World } from "./world.ts";
 
 export const SUITE_VERSION = "0.1.0";
 /** Specification commit the cases follow. */
-export const SPECIFICATION = "8e4dda5149d9379e124021b5515e2944b9bc7fff";
+export const SPECIFICATION = "6b37923ea64b02d6c88a2a8d5cf2aa381387b4b9";
 
 export const LEVELS: LevelCases[] = [
   { level: "core", cases: coreCases },

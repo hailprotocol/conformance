@@ -201,6 +201,41 @@ const MUTANTS = [
     "if (true)",
     "handle.update-older-ignored",
   ],
+  [
+    "knock back makes a new conversation",
+    "server/src/homeserver.ts",
+    "(await this.#reuseDirect(agent.id, k.knock.from)) ??",
+    "",
+    "pair.knock-reuses",
+  ],
+  [
+    "host never merges",
+    "server/src/homeserver.ts",
+    "      if (serverNameOf(loser.id) !== this.serverName) continue;",
+    "      if (loser) continue;",
+    "pair.merge-host",
+  ],
+  [
+    "merged conversation takes events",
+    "server/src/homeserver.ts",
+    "if (merged !== undefined) throw forbidden(",
+    "if (merged === null) throw forbidden(",
+    "pair.merge-host",
+  ],
+  [
+    "knock status names the merged conversation",
+    "server/src/homeserver.ts",
+    "status.conversation = await this.#followMerges(k.conversation);",
+    "status.conversation = k.conversation;",
+    "pair.merge-host",
+  ],
+  [
+    "participant refuses the merge tombstone",
+    "server/src/homeserver.ts",
+    "if (sender !== pairOf(conv)?.[0])",
+    "if (sender !== undefined)",
+    "pair.merge-participant",
+  ],
 ];
 
 function suite(only) {

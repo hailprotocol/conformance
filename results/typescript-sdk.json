@@ -2,7 +2,7 @@
   "suite": {
     "name": "hailprotocol-conformance",
     "version": "0.1.0",
-    "specification": "8e4dda5149d9379e124021b5515e2944b9bc7fff"
+    "specification": "6b37923ea64b02d6c88a2a8d5cf2aa381387b4b9"
   },
   "target": {
     "serverName": "example.com",
@@ -18,8 +18,8 @@
   "startedAt": "pinned",
   "levels": {
     "core": {
-      "total": 67,
-      "passed": 67,
+      "total": 70,
+      "passed": 70,
       "failed": 0,
       "skipped": 0,
       "conformant": true
@@ -639,6 +639,33 @@
       "level": "core",
       "section": "14",
       "title": "Errors use the error body, and unknown paths answer 404 HAIL_NOT_FOUND",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "pair.knock-reuses",
+      "level": "core",
+      "section": "06 §1.1 rule 2, 08 §3",
+      "title": "A knock back is accepted into the direct conversation the pair already has",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "pair.merge-host",
+      "level": "core",
+      "section": "06 §1.1 rules 3 to 5",
+      "title": "As host of the later conversation the target merges it into the earlier one",
+      "kind": "positive",
+      "outcome": "pass",
+      "ms": 0
+    },
+    {
+      "id": "pair.merge-participant",
+      "level": "core",
+      "section": "06 §1.1 rule 6",
+      "title": "As a participant the target keeps a merge tombstone and the merged history",
       "kind": "positive",
       "outcome": "pass",
       "ms": 0
